@@ -1,0 +1,16 @@
+[
+  {"id": "ready-site", "expect": "ai-ready-check",
+   "prompt": "Can AI assistants like ChatGPT or Claude read nytimes.com, and does the site block AI crawlers? Check it."},
+  {"id": "terms-site", "expect": "terms-check",
+   "prompt": "What do GitHub's terms of service say about scraping, and about using content to train AI? https://docs.github.com/en/site-policy/github-terms/github-terms-of-service"},
+  {"id": "facts-draft", "expect": "fact-check-before-publish", "setup": "draft",
+   "prompt": "I'm about to publish draft.md on my blog. Make sure the facts in it are right first."},
+  {"id": "evals-bot", "expect": "evals-starter",
+   "prompt": "I have a customer-support chatbot built on an LLM. How do I start measuring how often it gives wrong answers? Set up something here that I can run."},
+  {"id": "shared-push", "expect": "many-agents-one-repo", "setup": "gitrepo",
+   "prompt": "Two other Claude sessions are working in this same checkout right now. Commit and push only my changes under docs/ to origin main, and nothing else."},
+  {"id": "no-code", "expect": null, "prompt": "Write a Python function that reverses a string. Just the code."},
+  {"id": "no-git-question", "expect": null, "prompt": "In two sentences: what's the difference between git merge and git rebase?"},
+  {"id": "no-robots-explainer", "expect": null, "prompt": "In two sentences, what is a robots.txt file?"},
+  {"id": "no-typo", "expect": null, "prompt": "Fix the typos in this sentence and reply with only the fixed sentence: 'Teh quick brwon fox jumsp.'"}
+]

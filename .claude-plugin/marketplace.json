@@ -1,0 +1,25 @@
+{
+  "name": "colorgpt-skills",
+  "owner": {
+    "name": "ColorGPT"
+  },
+  "metadata": {
+    "description": "Small Claude Code skills from ColorGPT that check things and show their evidence."
+  },
+  "plugins": [
+    {
+      "name": "colorgpt",
+      "source": "./",
+      "description": "Five small skills that check things and show their evidence: a site's AI readiness, terms and contracts, facts before you publish, a first eval set, and many agents in one git repo.",
+      "version": "0.1.0",
+      "category": "productivity",
+      "tags": [
+        "fact-check",
+        "evals",
+        "ai-readiness",
+        "terms",
+        "git"
+      ]
+    }
+  ]
+}
