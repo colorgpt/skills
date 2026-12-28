@@ -386,7 +386,10 @@ class SkillFiles(unittest.TestCase):
         # Home-folder paths and key shapes. (Maintainers also run their own scan for names before publishing.)
         bad = re.compile(r"/Users/[A-Za-z]|/home/[a-z]|C:\\Users\\|sk-ant-|ANTHROPIC_API_KEY=\S|BEGIN [A-Z ]*PRIVATE KEY")
         for p in ROOT.rglob("*"):
-            if p.is_file() and p.suffix in (".md", ".py", ".sh", ".json", ".txt", "") and "__pycache__" not in p.parts:
+            parts = p.relative_to(ROOT).parts
+            if ".git" in parts or "__pycache__" in parts:
+                continue  # git's own files (CI runners write their home path into .git/config)
+            if p.is_file() and p.suffix in (".md", ".py", ".sh", ".json", ".txt", ""):
                 text = p.read_text(encoding="utf-8", errors="ignore")
                 if p.name == "test_scripts.py":
                     continue
