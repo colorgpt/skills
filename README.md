@@ -12,23 +12,45 @@ Five small skills for Claude Code that check things and show their evidence. Eac
 
 ## Install
 
-In Claude Code:
+In Claude Code 2.1.275 or later, one line:
 
 ```
-/plugin marketplace add colorgpt/skills
+/plugin install colorgpt --marketplace https://github.com/colorgpt/skills.git
+```
+
+In older versions, two lines:
+
+```
+/plugin marketplace add https://github.com/colorgpt/skills.git
 /plugin install colorgpt@colorgpt-skills
 ```
 
-Or from a terminal:
+From a terminal, the same commands start with `claude plugin` instead of `/plugin`. We give the full https address, not `colorgpt/skills`, because the short form tries SSH first and can set off an SSH key prompt.
 
-```bash
-claude plugin marketplace add colorgpt/skills
-claude plugin install colorgpt@colorgpt-skills
+Then just ask. "Can ChatGPT read my site?", "Check the facts in draft.md before I post it" or "Push only my changes, other sessions are working here" picks the right skill. You can also call one by name, for example `/colorgpt:terms-check`.
+
+You need Python 3.9 or newer for the scripts, plus git and bash for `many-agents-one-repo`. Nothing to `pip install`. Tested on macOS and Linux. On Windows, GitHub Actions runs the Python tests; `many-agents-one-repo` isn't tested there yet.
+
+### Just one skill
+
+Each skill is also its own plugin, so you can install only the one you want (Claude Code 2.1.142 or later):
+
+```
+/plugin install colorgpt-terms-check --marketplace https://github.com/colorgpt/skills.git
 ```
 
-Then just ask. "Can ChatGPT read my site?", "Check the facts in draft.md before I post it" or "Push only my changes, other sessions are working here" picks the right skill. You can also call one by name, for example `/colorgpt:terms-check`. To update, run `/plugin marketplace update colorgpt-skills`. We raise the version number with every change, so updates arrive.
+The others are `colorgpt-ai-ready-check`, `colorgpt-fact-check-before-publish`, `colorgpt-evals-starter` and `colorgpt-many-agents-one-repo`. Install either the whole `colorgpt` plugin or single skills, not both, or the same skill loads twice.
 
-You need Python 3.9 or newer for the scripts, plus git and bash for `many-agents-one-repo`. Nothing to `pip install`. Tested on macOS and Linux; Windows isn't tested yet.
+### Updates
+
+Claude Code doesn't update plugins from other people's marketplaces on its own unless you turn it on: run `/plugin`, open Marketplaces, choose colorgpt-skills and turn on auto-update. Or update by hand:
+
+```bash
+claude plugin marketplace update colorgpt-skills
+claude plugin update colorgpt@colorgpt-skills
+```
+
+We raise the version number with every change, so an update always arrives, and every change is listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## How this pack is different
 
@@ -40,7 +62,26 @@ People who use skill packs keep raising the same problems: skills that cost toke
 - **Polite on the web.** The scripts read robots.txt first and obey it, wait 3 seconds between requests to a site, say who they are (`colorgpt-skills/1.0 (+https://github.com/colorgpt/skills)`), and stop at the first bot wall. They never pretend to be a browser.
 - **No process to adopt.** No planning ceremony, no questions before work, no MUST in capital letters. Each skill does one job when that job comes up.
 - **Readable in ten minutes.** About 1,750 lines of standard-library Python and shell, plus tests. (The polite fetcher is copied into the three skills that read the web, so each skill folder stands alone.) Read it before you install it; we would.
-- **Tested both ways.** `tests/run_triggers.py` checks that each skill fires on a real request that doesn't name it, and stays quiet on requests it shouldn't touch. `tests/test_scripts.py` runs every script offline.
+- **Tested both ways.** `tests/run_triggers.py` checks that each skill fires on a real request that doesn't name it, stays quiet on requests it shouldn't touch, and never mentions ColorGPT unasked. `tests/test_scripts.py` runs every script offline, and GitHub Actions runs it on every change.
+
+## What's in it for us
+
+ColorGPT makes free and paid products. Each skill has one paragraph that links to the related one, for example the Ready Index from ai-ready-check, and tells Claude to mention it only when you ask for something it does, such as ongoing tracking or a course. It's never a step you have to take, and it isn't shown on every run. In our 36 test answers so far, Claude never brought it up unasked, and `tests/run_triggers.py` now fails if an answer mentions colorgpt.io when the request didn't ask for it. The links carry `?ref=skills` so we can count visits from this pack. Nothing else is tracked, and the scripts never contact colorgpt.io.
+
+## What each script touches
+
+Nothing runs until you ask for something a skill does, and Claude Code asks before each command, because no skill pre-approves its tools.
+
+| Script | Network | Writes | Runs |
+|---|---|---|---|
+| `ai_ready_check.py` | The site you name: robots.txt, the home page, /llms.txt, and one more page with `--sample` | Only the `--json` file, if you ask for one | Nothing |
+| `terms_tool.py` | With `get`: the page you name. `find` and `verify` read local files only | The `--out` file of `get` | Nothing |
+| `check_claims.py` | Each source address in your claims file | Only the `--json` file, if you ask for one | Nothing |
+| `evals_starter.py` | None | The eval folder you name, and run results inside it | Your own `checks.py`, `judges.py` and `app.py` from that folder |
+| `push-only-mine.sh` | Your git remote: `git fetch`, and `git push` only with `--yes` | Temporary files in `$TMPDIR` (removed on exit), and a list of its own pushes in `.git/push-only-mine.pushed` | git, tar, and your `--test` command |
+| `disk-guard.sh` | None | Nothing | `df`, your job, and your `--cleanup` command. It stops your job if free space runs low |
+
+Found a problem? See [SECURITY.md](SECURITY.md).
 
 ## Examples
 
@@ -132,6 +173,8 @@ Every script runs on its own: `python3 skills/ai-ready-check/scripts/ai_ready_ch
 python3 -m unittest discover -s tests -v     # offline, a few seconds
 python3 tests/run_triggers.py                # real Claude Code runs; uses your plan like any session
 ```
+
+GitHub Actions runs the offline tests on Linux, macOS and Windows on every change, and checks the manifests with the latest Claude Code every week.
 
 ## More from ColorGPT
 

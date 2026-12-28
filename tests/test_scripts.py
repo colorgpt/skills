@@ -150,9 +150,9 @@ class Fetching(unittest.TestCase):
         out = Path(tempfile.mkdtemp(), "o.json")
         env = {**os.environ}
         r = subprocess.run([PY, str(SKILLS / "ai-ready-check/scripts/ai_ready_check.py"), self.s.url, "--json", str(out)],
-                           capture_output=True, text=True, env=env, timeout=120)
+                           capture_output=True, text=True, encoding="utf-8", env=env, timeout=120)
         self.assertEqual(r.returncode, 0, r.stderr)
-        x = json.loads(out.read_text())
+        x = json.loads(out.read_text(encoding="utf-8"))
         bots = {b["bot"]: b for b in x["bots"]}
         self.assertFalse(bots["GPTBot"]["home"])
         self.assertTrue(bots["Claude-User"]["home"])
@@ -173,11 +173,11 @@ class Fetching(unittest.TestCase):
             {"id": "missing", "claim": "It is free.", "url": self.s.url + "/facts.html", "proof": "free forever"},
             {"id": "nosrc", "claim": "Trust me."},
         ]
-        (d / "claims.json").write_text(json.dumps(claims))
+        (d / "claims.json").write_text(json.dumps(claims), encoding="utf-8")
         r = subprocess.run([PY, str(SKILLS / "fact-check-before-publish/scripts/check_claims.py"), str(d / "claims.json"),
-                            "--json", str(d / "r.json")], capture_output=True, text=True, timeout=120)
+                            "--json", str(d / "r.json")], capture_output=True, text=True, encoding="utf-8", timeout=120)
         self.assertEqual(r.returncode, 1)
-        got = {x["id"]: x["status"] for x in json.loads((d / "r.json").read_text())["results"]}
+        got = {x["id"]: x["status"] for x in json.loads((d / "r.json").read_text(encoding="utf-8"))["results"]}
         self.assertEqual(got, {"ok": "FOUND", "num": "CHECK", "gone": "DEAD-LINK", "robots": "BLOCKED",
                                "missing": "MISSING", "nosrc": "NO-SOURCE"})
 
@@ -211,8 +211,8 @@ class RobotsStates(unittest.TestCase):
         try:
             out = Path(tempfile.mkdtemp(), "o.json")
             subprocess.run([PY, str(SKILLS / "ai-ready-check/scripts/ai_ready_check.py"), s.url, "--json", str(out)],
-                           capture_output=True, text=True, timeout=60)
-            return json.loads(out.read_text())
+                           capture_output=True, text=True, encoding="utf-8", timeout=60)
+            return json.loads(out.read_text(encoding="utf-8"))
         finally:
             s.close()
 
@@ -247,16 +247,16 @@ class Terms(unittest.TestCase):
     def test_find_and_verify(self):
         d = Path(tempfile.mkdtemp())
         (d / "t.html").write_text("<h2>4. Use</h2><p>You may not use any robot, spider or scraper to access the "
-                                  "Service. You may not use content to train artificial intelligence models.</p>")
+                                  "Service. You may not use content to train artificial intelligence models.</p>", encoding="utf-8")
         tool = str(SKILLS / "terms-check/scripts/terms_tool.py")
         self.assertEqual(subprocess.run([PY, tool, "get", str(d / "t.html"), "--out", str(d / "t.txt")],
                                         capture_output=True).returncode, 0)
-        r = subprocess.run([PY, tool, "find", str(d / "t.txt"), "--topics", "ai"], capture_output=True, text=True)
+        r = subprocess.run([PY, tool, "find", str(d / "t.txt"), "--topics", "ai"], capture_output=True, text=True, encoding="utf-8")
         self.assertIn("## scraping", r.stdout)
         self.assertIn("## ai_training", r.stdout)
         (d / "q.json").write_text(json.dumps([{"id": "a", "quote": "You may not use any robot \u2026 to access the Service"},
-                                              {"id": "b", "quote": "You may not train anything"}]))
-        r = subprocess.run([PY, tool, "verify", str(d / "t.txt"), str(d / "q.json")], capture_output=True, text=True)
+                                              {"id": "b", "quote": "You may not train anything"}]), encoding="utf-8")
+        r = subprocess.run([PY, tool, "verify", str(d / "t.txt"), str(d / "q.json")], capture_output=True, text=True, encoding="utf-8")
         self.assertIn("OK        a", r.stdout)
         self.assertIn("NOT FOUND b", r.stdout)
         self.assertEqual(r.returncode, 1)
@@ -276,7 +276,7 @@ class Evals(unittest.TestCase):
     def test_demo_runs(self):
         d = tempfile.mkdtemp()
         r = subprocess.run([PY, str(SKILLS / "evals-starter/scripts/evals_starter.py"), "demo", d + "/ev"],
-                           capture_output=True, text=True, timeout=60)
+                           capture_output=True, text=True, encoding="utf-8", timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("caught 2, missed 1, false alarms 1", r.stdout)
         self.assertIn("newly broken: d14", r.stdout)
@@ -285,13 +285,13 @@ class Evals(unittest.TestCase):
         d = Path(tempfile.mkdtemp(), "e")
         subprocess.run([PY, str(SKILLS / "evals-starter/scripts/evals_starter.py"), "init", str(d)], capture_output=True)
         for f in ("app.py", "checks.py", "judges.py"):
-            compile((d / f).read_text(), f, "exec")
+            compile((d / f).read_text(encoding="utf-8"), f, "exec")
 
 
-@unittest.skipUnless(BASH and shutil.which("git"), "needs bash and git")
+@unittest.skipUnless(BASH and shutil.which("git") and os.name != "nt", "needs bash and git (Windows: not tested yet)")
 class ManyAgents(unittest.TestCase):
     def sh(self, cmd, cwd, ok=True):
-        r = subprocess.run(cmd, cwd=cwd, shell=True, capture_output=True, text=True, executable=BASH)
+        r = subprocess.run(cmd, cwd=cwd, shell=True, capture_output=True, text=True, encoding="utf-8", executable=BASH)
         if ok:
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         return r
@@ -391,6 +391,79 @@ class SkillFiles(unittest.TestCase):
                 if p.name == "test_scripts.py":
                     continue
                 self.assertIsNone(bad.search(text), f"{p.relative_to(ROOT)}: {bad.search(text)}")
+
+
+# Built-in Claude Code commands and bundled skills, from https://code.claude.com/docs/en/commands
+# (read 2026-12-27). Plugin skills are namespaced, but a clash still confuses people typing a name.
+BUILTIN = set("""
+access add-dir advisor agents artifacts auto-mode-setup autocompact autofix-pr background big-bets branch btw
+buddy bug cd changelog chrome clear color compact config context copy cost desktop diff effort exit export fast
+feedback focus fork goal heapdump help hooks ide import init insights install-github-app install-slack-app
+keybindings list-agents login logout mcp memory mobile model notifications output-style passes permissions plan
+plugin plugin-authoring powerup pr-comments privacy-settings project radio rate-limit-options recap reload-plugins
+reload-skills remote-control remote-env rename restart resume review rewind sandbox schedule scroll-speed
+security-review setup-bedrock setup-vertex skill-doctor skills stats status statusline stickers stop subtask tags
+tasks team-onboarding teleport terminal-setup theme tui ultraplan ultrareview upgrade usage usage-credits vim voice
+web-setup workflows
+artifact-capabilities artifact-diagramming batch claude-api claude-approvals claude-in-chrome code-review dataviz
+debug design design-sync doctor eval-builder fewer-permission-prompts loop motion run run-skill-generator ship
+simplify slides steward update-config verify whiteboard workflow-authoring deep-research
+""".split())
+
+
+class Manifests(unittest.TestCase):
+    def setUp(self):
+        self.plugin = json.loads((ROOT / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
+        self.market = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
+        self.skills = sorted(p.name for p in SKILLS.iterdir() if (p / "SKILL.md").exists())
+
+    def test_bundle_and_one_plugin_per_skill(self):
+        entries = {e["name"]: e for e in self.market["plugins"]}
+        self.assertEqual(entries["colorgpt"]["source"], "./")
+        for s in self.skills:
+            e = entries[f"colorgpt-{s}"]
+            self.assertEqual(e["source"], f"./skills/{s}")
+        self.assertEqual(len(entries), len(self.skills) + 1)
+
+    def test_one_version_everywhere(self):
+        # The docs: never set a version in both plugin.json and its marketplace entry.
+        bundle = next(e for e in self.market["plugins"] if e["name"] == "colorgpt")
+        self.assertNotIn("version", bundle)
+        v = self.plugin["version"]
+        for e in self.market["plugins"]:
+            if e["name"] != "colorgpt":
+                self.assertEqual(e["version"], v, e["name"])
+        changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertIn(f"## {v} ", changelog, "CHANGELOG.md needs an entry for the current version")
+
+    def test_idle_token_budget(self):
+        # Every installed skill's name and description load into context on every turn.
+        chars = 0
+        for s in self.skills:
+            text = (SKILLS / s / "SKILL.md").read_text(encoding="utf-8")
+            desc = re.search(r'^description: "(.+)"$', text, re.M).group(1)
+            self.assertLessEqual(len(desc), 1536, s)  # Claude Code cuts listings at 1,536 characters
+            chars += len(s) + len(desc)
+        self.assertLessEqual(chars / 4, 600, f"about {chars // 4} tokens idle")
+
+    def test_no_name_clash_with_builtins(self):
+        names = set(self.skills) | {e["name"] for e in self.market["plugins"]}
+        self.assertEqual(names & BUILTIN, set())
+
+
+class TriggerTest(unittest.TestCase):
+    def test_product_mentions_only_in_claudes_own_words(self):
+        sys.path.insert(0, str(ROOT / "tests"))
+        try:
+            import run_triggers as rt
+        finally:
+            sys.path.pop(0)
+        stream = "\n".join(json.dumps(ev) for ev in [
+            {"type": "user", "message": {"content": [{"type": "tool_result", "content": "www.colorgpt.io/readiness"}]}},
+            {"type": "assistant", "message": {"content": [{"type": "text", "text": "Try keeptty for that."}]}},
+            {"type": "result", "result": "All clear."},
+        ])
+        self.assertEqual(rt.product_mentions(stream), ["keeptty"])
 
 
 if __name__ == "__main__":

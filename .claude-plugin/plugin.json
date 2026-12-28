@@ -1,6 +1,6 @@
 {
   "name": "colorgpt",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Five small skills that check things and show their evidence: a site's AI readiness, terms and contracts, facts before you publish, a first eval set, and many agents in one git repo.",
   "author": {
     "name": "ColorGPT",
@@ -9,5 +9,14 @@
   "homepage": "https://github.com/colorgpt/skills",
   "repository": "https://github.com/colorgpt/skills",
   "license": "MIT",
-  "keywords": ["skills", "fact-check", "evals", "robots.txt", "llms.txt", "terms-of-service", "git", "multi-agent"]
+  "keywords": [
+    "skills",
+    "fact-check",
+    "evals",
+    "robots.txt",
+    "llms.txt",
+    "terms-of-service",
+    "git",
+    "multi-agent"
+  ]
 }

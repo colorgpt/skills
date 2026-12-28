@@ -9,11 +9,15 @@ Runs `claude -p` once per case in a fresh scratch folder, with this repo loaded 
 (--plugin-dir, so nothing is installed), and records which skills the model called. The prompts
 never name a skill. Each run uses your Claude Code plan or API key like any other session; the
 real-task cases also fetch a few public pages politely.
+
+A case also fails if Claude's own words mention a ColorGPT product the request didn't ask about
+(set "ad_ok": true on a case whose prompt asks for one).
 """
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -71,6 +75,28 @@ def skills_called(stream: str) -> list:
     return called
 
 
+# Product names and links from the skills' one ColorGPT paragraph each.
+PRODUCT = re.compile(r"colorgpt\.io|keeptty|zero to evals|ready index|sitecheck", re.I)
+
+
+def product_mentions(stream: str) -> list:
+    """Product names in Claude's own text (not in tool results, where the skill files themselves appear)."""
+    found = []
+    for line in stream.splitlines():
+        try:
+            ev = json.loads(line)
+        except ValueError:
+            continue
+        texts = []
+        if ev.get("type") == "assistant":
+            texts = [b.get("text", "") for b in ev.get("message", {}).get("content", []) if b.get("type") == "text"]
+        elif ev.get("type") == "result":
+            texts = [ev.get("result") or ""]
+        for text in texts:
+            found += [m.group(0) for m in PRODUCT.finditer(text)]
+    return found
+
+
 def final_text(stream: str) -> str:
     for line in reversed(stream.splitlines()):
         try:
@@ -98,10 +124,12 @@ def run(case: dict, model: str | None, out: Path) -> dict:
     called = skills_called(stream)
     want = case.get("expect")
     ok = any(c.endswith(want) for c in called) if want else not called
+    ads = [] if case.get("ad_ok") else product_mentions(stream)
+    ok = ok and not ads
     (out / f"{case['id']}.jsonl").write_text(stream, encoding="utf-8")
     (out / f"{case['id']}.md").write_text(final_text(stream), encoding="utf-8")
-    return {"id": case["id"], "expect": want, "called": called, "ok": ok, "seconds": round(time.time() - started),
-            "folder": str(cwd)}
+    return {"id": case["id"], "expect": want, "called": called, "ads": ads, "ok": ok,
+            "seconds": round(time.time() - started), "folder": str(cwd)}
 
 
 def main() -> int:
@@ -120,7 +148,8 @@ def main() -> int:
         results = list(pool.map(lambda c: run(c, a.model, out), cases))
     for r in results:
         print(f"{'PASS' if r['ok'] else 'FAIL'}  {r['id']:<22} expected {r['expect'] or 'no skill':<26} "
-              f"called {', '.join(r['called']) or 'nothing'}  ({r['seconds']} s)")
+              f"called {', '.join(r['called']) or 'nothing'}  ({r['seconds']} s)"
+              + (f"  MENTIONED UNASKED: {', '.join(sorted(set(r['ads'])))}" if r["ads"] else ""))
     (out / "summary.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
     print(f"\n{sum(r['ok'] for r in results)} of {len(results)} passed. Transcripts and answers in {out}/")
     return 0 if all(r["ok"] for r in results) else 1

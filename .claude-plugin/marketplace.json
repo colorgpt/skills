@@ -10,8 +10,7 @@
     {
       "name": "colorgpt",
       "source": "./",
-      "description": "Five small skills that check things and show their evidence: a site's AI readiness, terms and contracts, facts before you publish, a first eval set, and many agents in one git repo.",
-      "version": "0.1.0",
+      "description": "All five skills in one plugin: a site's AI readiness, terms and contracts, facts before you publish, a first eval set, and many agents in one git repo.",
       "category": "productivity",
       "tags": [
         "fact-check",
@@ -19,6 +18,62 @@
         "ai-readiness",
         "terms",
         "git"
+      ]
+    },
+    {
+      "name": "colorgpt-ai-ready-check",
+      "source": "./skills/ai-ready-check",
+      "description": "Only ai-ready-check: which AI bots a site lets in, llms.txt, JavaScript-free reading, API signs and terms link.",
+      "version": "0.1.1",
+      "category": "productivity",
+      "tags": [
+        "ai-readiness",
+        "robots.txt",
+        "llms.txt"
+      ]
+    },
+    {
+      "name": "colorgpt-terms-check",
+      "source": "./skills/terms-check",
+      "description": "Only terms-check: marks each clause of terms or a contract restricts, permits or neutral, quoted word for word with source and date.",
+      "version": "0.1.1",
+      "category": "productivity",
+      "tags": [
+        "terms",
+        "contracts"
+      ]
+    },
+    {
+      "name": "colorgpt-fact-check-before-publish",
+      "source": "./skills/fact-check-before-publish",
+      "description": "Only fact-check-before-publish: confirms each claim in a draft on its cited source by the exact words that prove it.",
+      "version": "0.1.1",
+      "category": "productivity",
+      "tags": [
+        "fact-check",
+        "writing"
+      ]
+    },
+    {
+      "name": "colorgpt-evals-starter",
+      "source": "./skills/evals-starter",
+      "description": "Only evals-starter: a first eval set for an AI feature, with checks, labels, confidence intervals and version comparison.",
+      "version": "0.1.1",
+      "category": "productivity",
+      "tags": [
+        "evals",
+        "testing"
+      ]
+    },
+    {
+      "name": "colorgpt-many-agents-one-repo",
+      "source": "./skills/many-agents-one-repo",
+      "description": "Only many-agents-one-repo: push only your own paths when several agent sessions share a checkout, and stop long jobs before the disk fills.",
+      "version": "0.1.1",
+      "category": "productivity",
+      "tags": [
+        "git",
+        "multi-agent"
       ]
     }
   ]
